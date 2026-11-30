@@ -5,7 +5,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](http://keepachangelog.com/en/1.0.0/)
 and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.html).
 
-## [Unreleased](https://github.com/stefanzweifel/sidecar-browsershot/compare/v3.2.3...HEAD)
+## [Unreleased](https://github.com/stefanzweifel/sidecar-browsershot/compare/v3.2.4...HEAD)
+
+## [v3.2.4](https://github.com/stefanzweifel/sidecar-browsershot/compare/v3.2.3...v3.2.4) - 2026-11-30
+
+### Fixed
+
+- Remove Chromium crash dumps from Lambda /tmp ([#174](https://github.com/stefanzweifel/sidecar-browsershot/pull/174))
 
 ## [v3.2.3](https://github.com/stefanzweifel/sidecar-browsershot/compare/v3.2.2...v3.2.3) - 2026-11-17
 
