@@ -1,0 +1,38 @@
+{
+    "sidecar-browsershot-layer": {
+        "us-east-1": 8,
+        "us-east-2": 7,
+        "us-west-1": 7,
+        "us-west-2": 7,
+        "ca-central-1": 7,
+        "eu-central-1": 7,
+        "eu-west-1": 7,
+        "eu-west-2": 7,
+        "eu-west-3": 7,
+        "eu-north-1": 7,
+        "ap-northeast-1": 7,
+        "ap-northeast-2": 7,
+        "ap-southeast-1": 7,
+        "ap-southeast-2": 7,
+        "ap-south-1": 7,
+        "sa-east-1": 7
+    },
+    "chrome-aws-lambda": {
+        "us-east-1": 117,
+        "us-east-2": 117,
+        "us-west-1": 117,
+        "us-west-2": 117,
+        "ca-central-1": 117,
+        "eu-central-1": 117,
+        "eu-west-1": 117,
+        "eu-west-2": 117,
+        "eu-west-3": 117,
+        "eu-north-1": 117,
+        "ap-northeast-1": 117,
+        "ap-northeast-2": 116,
+        "ap-southeast-1": 117,
+        "ap-southeast-2": 117,
+        "ap-south-1": 117,
+        "sa-east-1": 117
+    }
+}
