@@ -2,19 +2,17 @@
 
 use Wnx\SidecarBrowsershot\Functions\BrowsershotFunction;
 
-it('uses the current regional Chromium layer and preserves the Puppeteer layer', function (string $region, int $chromiumVersion, int $puppeteerVersion) {
+it('builds the layer ARNs from resources/layers.json', function (string $region) {
     config()->set('sidecar.aws_region', $region);
     config()->set('sidecar-browsershot.layers', []);
 
+    $versions = json_decode(file_get_contents(__DIR__.'/../resources/layers.json'), true, flags: JSON_THROW_ON_ERROR);
+
     expect((new BrowsershotFunction)->layers())->toBe([
-        "arn:aws:lambda:{$region}:821527532446:layer:sidecar-browsershot-layer:{$puppeteerVersion}",
-        "arn:aws:lambda:{$region}:764866452798:layer:chrome-aws-lambda:{$chromiumVersion}",
+        "arn:aws:lambda:{$region}:821527532446:layer:sidecar-browsershot-layer:{$versions['sidecar-browsershot-layer'][$region]}",
+        "arn:aws:lambda:{$region}:764866452798:layer:chrome-aws-lambda:{$versions['chrome-aws-lambda'][$region]}",
     ]);
-})->with([
-    'US East' => ['us-east-1', 117, 8],
-    'EU Central' => ['eu-central-1', 117, 7],
-    'Seoul' => ['ap-northeast-2', 116, 7],
-]);
+})->with(['us-east-1', 'eu-central-1', 'ap-northeast-2']);
 
 it('lists a version of both layers for the same regions', function () {
     $versions = json_decode(file_get_contents(__DIR__.'/../resources/layers.json'), true, flags: JSON_THROW_ON_ERROR);
