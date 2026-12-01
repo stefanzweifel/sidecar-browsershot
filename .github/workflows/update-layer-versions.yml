@@ -1,0 +1,75 @@
+name: update-layer-versions
+
+# Started by the release workflow of stefanzweifel/sidecar-browsershot-layer
+# after it published a new layer version. Downloads layer-arns.json from that
+# release, writes the versions into resources/layers.json and opens a pull
+# request. The pull request is opened with the GitHub App token so that
+# run-tests runs on it; pull requests opened with GITHUB_TOKEN don't start
+# other workflows.
+
+on:
+  repository_dispatch:
+    types: [layer-released]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag of sidecar-browsershot-layer (empty for the latest release)"
+        required: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: update-layer-versions
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Create GitHub App token
+        id: app-token
+        uses: actions/create-github-app-token@v3
+        with:
+          app-id: ${{ vars.RELEASE_APP_ID }}
+          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+
+      - uses: actions/checkout@v7
+        with:
+          token: ${{ steps.app-token.outputs.token }}
+
+      - name: Download layer-arns.json
+        id: release
+        run: |
+          if [ -z "$TAG" ]; then
+            TAG=$(gh release view --repo stefanzweifel/sidecar-browsershot-layer --json tagName --jq .tagName)
+          fi
+          gh release download "$TAG" --repo stefanzweifel/sidecar-browsershot-layer --pattern layer-arns.json --dir "$RUNNER_TEMP"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+        env:
+          TAG: ${{ github.event.client_payload.tag || inputs.tag }}
+          GH_TOKEN: ${{ github.token }}
+
+      - name: Update resources/layers.json
+        run: |
+          jq --indent 4 --slurpfile arns "$RUNNER_TEMP/layer-arns.json" '
+            .["sidecar-browsershot-layer"] |= with_entries(
+              .value = ($arns[0][.key].version // error("layer-arns.json has no version for \(.key)"))
+            )
+          ' resources/layers.json > "$RUNNER_TEMP/layers.json"
+          mv "$RUNNER_TEMP/layers.json" resources/layers.json
+          git diff
+
+      - name: Create pull request
+        uses: peter-evans/create-pull-request@v8
+        with:
+          token: ${{ steps.app-token.outputs.token }}
+          sign-commits: true
+          branch: update-sidecar-browsershot-layer
+          delete-branch: true
+          commit-message: "Update sidecar-browsershot-layer to ${{ steps.release.outputs.tag }}"
+          title: "Update sidecar-browsershot-layer to ${{ steps.release.outputs.tag }}"
+          body: |
+            Updates the `sidecar-browsershot-layer` versions in `resources/layers.json` to the layers published by [${{ steps.release.outputs.tag }}](https://github.com/stefanzweifel/sidecar-browsershot-layer/releases/tag/${{ steps.release.outputs.tag }}).
+
+            `run-tests` deploys the function with these layers and runs the test suite against AWS Lambda.
+          labels: changelog:changed
