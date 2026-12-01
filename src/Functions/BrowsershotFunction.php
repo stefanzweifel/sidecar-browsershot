@@ -7,6 +7,7 @@ use Hammerstone\Sidecar\LambdaFunction;
 use Hammerstone\Sidecar\Package;
 use Hammerstone\Sidecar\WarmingConfig;
 use Illuminate\Support\Str;
+use RuntimeException;
 
 class BrowsershotFunction extends LambdaFunction
 {
@@ -139,17 +140,8 @@ class BrowsershotFunction extends LambdaFunction
 
         $region = config('sidecar.aws_region');
 
-        if ($region === 'ap-northeast-2') {
-            $chromeAwsLambdaVersion = 116;
-        } else {
-            $chromeAwsLambdaVersion = 117;
-        }
-
-        if ($region === 'us-east-1') {
-            $sidecarBrowsershotLayerVersion = 8;
-        } else {
-            $sidecarBrowsershotLayerVersion = 7;
-        }
+        $sidecarBrowsershotLayerVersion = $this->layerVersion('sidecar-browsershot-layer', $region);
+        $chromeAwsLambdaVersion = $this->layerVersion('chrome-aws-lambda', $region);
 
         // Add Layers that each contain `puppeteer-core` and `@sparticuz/chromium`
         // https://github.com/stefanzweifel/sidecar-browsershot-layer
@@ -158,5 +150,26 @@ class BrowsershotFunction extends LambdaFunction
             "arn:aws:lambda:{$region}:821527532446:layer:sidecar-browsershot-layer:{$sidecarBrowsershotLayerVersion}",
             "arn:aws:lambda:{$region}:764866452798:layer:chrome-aws-lambda:{$chromeAwsLambdaVersion}",
         ];
+    }
+
+    /**
+     * Layer versions differ per region. They are listed in resources/layers.json.
+     */
+    protected function layerVersion(string $layer, ?string $region): int
+    {
+        $versions = json_decode(
+            file_get_contents(__DIR__.'/../../resources/layers.json'),
+            true,
+            flags: JSON_THROW_ON_ERROR
+        );
+
+        if (! isset($versions[$layer][$region])) {
+            throw new RuntimeException(
+                "The {$layer} layer is not available in region \"{$region}\". "
+                .'Set your own layer ARNs in the "layers" option of config/sidecar-browsershot.php.'
+            );
+        }
+
+        return $versions[$layer][$region];
     }
 }
